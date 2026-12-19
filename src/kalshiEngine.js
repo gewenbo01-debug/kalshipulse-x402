@@ -89,6 +89,33 @@ const STOPWORDS = new Set([
   "dec",
 ]);
 
+const TEMPLATE_BOILERPLATE = new Set([
+  "win",
+  "wins",
+  "winner",
+  "won",
+  "election",
+  "elections",
+  "presidential",
+  "president",
+  "party",
+  "nominee",
+  "nomination",
+  "primary",
+  "general",
+  "race",
+  "seat",
+  "control",
+  "country",
+  "prime",
+  "minister",
+  "chancellor",
+  "senate",
+  "house",
+  "governor",
+  "mayor",
+]);
+
 export function isValidTicker(ticker) {
   if (typeof ticker !== "string") return false;
   return TICKER_REGEX.test(ticker.trim().toUpperCase());
@@ -408,6 +435,10 @@ function tokenize(text) {
     .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
 }
 
+function extractYears(text) {
+  return new Set(String(text || "").match(/\b20[23]\d\b/g) || []);
+}
+
 export function scoreTitleSimilarity(a, b) {
   const ta = new Set(tokenize(a));
   const tb = new Set(tokenize(b));
@@ -418,6 +449,29 @@ export function scoreTitleSimilarity(a, b) {
   }
   const union = ta.size + tb.size - inter;
   return union > 0 ? round(inter / union, 4) : 0;
+}
+
+export function isCompatibleArbPair(kalshiTitle, polyQuestion, minSimilarity = 0.35) {
+  const ky = extractYears(kalshiTitle);
+  const py = extractYears(polyQuestion);
+  if (ky.size && py.size && ![...ky].some((y) => py.has(y))) {
+    return { compatible: false, similarityScore: 0 };
+  }
+  const kt = new Set(tokenize(kalshiTitle));
+  const pt = new Set(tokenize(polyQuestion));
+  let overlap = 0;
+  let distinctiveOverlap = 0;
+  for (const t of kt) {
+    if (pt.has(t)) {
+      overlap += 1;
+      if (!TEMPLATE_BOILERPLATE.has(t)) distinctiveOverlap += 1;
+    }
+  }
+  if (overlap < 2 || distinctiveOverlap < 1) {
+    return { compatible: false, similarityScore: 0 };
+  }
+  const sim = scoreTitleSimilarity(kalshiTitle, polyQuestion);
+  return { compatible: sim >= minSimilarity, similarityScore: sim };
 }
 
 export function parsePolymarketYesProb(pm) {
@@ -445,10 +499,26 @@ export async function runCrossVenueArb({
   const minSpread = Number(minSpreadBps || 0);
   const qLower = String(query || "").trim().toLowerCase();
 
-  const [kalshiData, polyRaw] = await Promise.all([
+  const [kalshiData, ...polyPages] = await Promise.all([
     fetchJson(`${KALSHI_EVENTS_URL}?with_nested_markets=true&status=open&limit=200`),
-    fetchJson(`${POLYMARKET_GAMMA_URL}?active=true&closed=false&limit=250&order=volume24hr&ascending=false`),
+    ...[0, 100, 200, 300].map((offset) =>
+      fetchJson(
+        `${POLYMARKET_GAMMA_URL}?active=true&closed=false&limit=100&offset=${offset}&order=volume24hr&ascending=false`,
+        10000
+      ).catch(() => [])
+    ),
   ]);
+
+  const seenPmIds = new Set();
+  const polyRaw = [];
+  for (const page of polyPages) {
+    if (!Array.isArray(page)) continue;
+    for (const pm of page) {
+      if (!pm || !pm.id || seenPmIds.has(pm.id)) continue;
+      seenPmIds.add(pm.id);
+      polyRaw.push(pm);
+    }
+  }
 
   const kalshiMarkets = [];
   for (const ev of kalshiData.events || []) {
@@ -479,23 +549,16 @@ export async function runCrossVenueArb({
 
   const pairs = [];
   for (const km of kalshiMarkets.slice(0, 600)) {
-    const kmTokens = new Set(tokenize(km.title || km.eventTitle));
     let bestPm = null;
     let bestSim = 0;
     for (const pm of polyMarkets) {
-      const pmTokens = new Set(tokenize(pm.question));
-      let overlap = 0;
-      for (const t of kmTokens) {
-        if (pmTokens.has(t)) overlap += 1;
-      }
-      if (overlap < 2) continue;
-      const sim = scoreTitleSimilarity(km.title || km.eventTitle, pm.question);
-      if (sim > bestSim) {
-        bestSim = sim;
+      const check = isCompatibleArbPair(km.title || km.eventTitle, pm.question, 0.35);
+      if (check.compatible && check.similarityScore > bestSim) {
+        bestSim = check.similarityScore;
         bestPm = pm;
       }
     }
-    if (!bestPm || bestSim < 0.35) continue;
+    if (!bestPm) continue;
     const kalshiProb = round(km.impliedYesPct / 100, 4);
     const spreadBps = Math.round(Math.abs(kalshiProb - bestPm.yesProb) * 10000);
     if (spreadBps < minSpread) continue;

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { KALSHI_GUIDES, PAY_TO_ADDRESS } from "../src/config.js";
 import {
+  isCompatibleArbPair,
   isValidTicker,
   reconstructYesOrderbook,
   scoreTitleSimilarity,
@@ -58,6 +59,27 @@ test("Kalshi ticker validators, binary orderbook reconstruction & title similari
   assert.equal(book.spreadBps, 200);
   assert.ok(book.executionSlippage.clip500.avgFillPriceUsd >= 0.62);
   assert.ok(scoreTitleSimilarity("Federal Reserve rate cut before Q3", "Fed rate cut before Q3?") > 0.3);
+  assert.equal(
+    isCompatibleArbPair(
+      "Will PT win the 2030 Brazilian presidential election?",
+      "Will Stephen Miller win the 2028 US Presidential Election?"
+    ).compatible,
+    false
+  );
+  assert.equal(
+    isCompatibleArbPair(
+      "Will Oh Se-hoon win the next South Korean presidential election?",
+      "Will Stephen Miller win the 2028 US Presidential Election?"
+    ).compatible,
+    false
+  );
+  assert.equal(
+    isCompatibleArbPair(
+      "Will Stephen Miller win the 2028 US Presidential Election?",
+      "Stephen Miller wins 2028 presidential election?"
+    ).compatible,
+    true
+  );
 });
 
 test("txVerifier ZIP builders, HMAC tokens, and Arbitrum USDT verification work", () => {
