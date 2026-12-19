@@ -43,6 +43,50 @@ const STOPWORDS = new Set([
   "year",
   "2026",
   "2027",
+  "2028",
+  "2029",
+  "2030",
+  "2031",
+  "2032",
+  "above",
+  "below",
+  "over",
+  "under",
+  "more",
+  "less",
+  "than",
+  "reach",
+  "hit",
+  "end",
+  "first",
+  "price",
+  "index",
+  "percent",
+  "percentage",
+  "change",
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ]);
 
 export function isValidTicker(ticker) {
@@ -451,7 +495,7 @@ export async function runCrossVenueArb({
         bestPm = pm;
       }
     }
-    if (!bestPm || bestSim < 0.2) continue;
+    if (!bestPm || bestSim < 0.35) continue;
     const kalshiProb = round(km.impliedYesPct / 100, 4);
     const spreadBps = Math.round(Math.abs(kalshiProb - bestPm.yesProb) * 10000);
     if (spreadBps < minSpread) continue;
@@ -482,7 +526,7 @@ export async function runCrossVenueArb({
     });
   }
 
-  pairs.sort((a, b) => b.spreadBps - a.spreadBps || b.similarityScore - a.similarityScore);
+  pairs.sort((a, b) => b.similarityScore - a.similarityScore || b.spreadBps - a.spreadBps);
 
   return {
     source: "kalshi-v2+polymarket-gamma-live",
