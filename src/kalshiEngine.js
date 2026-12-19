@@ -403,7 +403,7 @@ export async function runCrossVenueArb({
 
   const [kalshiData, polyRaw] = await Promise.all([
     fetchJson(`${KALSHI_EVENTS_URL}?with_nested_markets=true&status=open&limit=200`),
-    fetchJson(`${POLYMARKET_GAMMA_URL}?active=true&closed=false&limit=100&order=volume24hr&ascending=false`),
+    fetchJson(`${POLYMARKET_GAMMA_URL}?active=true&closed=false&limit=250&order=volume24hr&ascending=false`),
   ]);
 
   const kalshiMarkets = [];
@@ -416,6 +416,9 @@ export async function runCrossVenueArb({
       kalshiMarkets.push(nm);
     }
   }
+  kalshiMarkets.sort(
+    (a, b) => b.volume24hContracts - a.volume24hContracts || b.openInterestContracts - a.openInterestContracts
+  );
 
   const polyMarkets = (Array.isArray(polyRaw) ? polyRaw : [])
     .map((pm) => ({
@@ -431,17 +434,24 @@ export async function runCrossVenueArb({
     .filter((pm) => pm.yesProb !== null && (!qLower || pm.question.toLowerCase().includes(qLower)));
 
   const pairs = [];
-  for (const km of kalshiMarkets.slice(0, 250)) {
+  for (const km of kalshiMarkets.slice(0, 600)) {
+    const kmTokens = new Set(tokenize(km.title || km.eventTitle));
     let bestPm = null;
     let bestSim = 0;
     for (const pm of polyMarkets) {
+      const pmTokens = new Set(tokenize(pm.question));
+      let overlap = 0;
+      for (const t of kmTokens) {
+        if (pmTokens.has(t)) overlap += 1;
+      }
+      if (overlap < 2) continue;
       const sim = scoreTitleSimilarity(km.title || km.eventTitle, pm.question);
       if (sim > bestSim) {
         bestSim = sim;
         bestPm = pm;
       }
     }
-    if (!bestPm || bestSim < 0.25) continue;
+    if (!bestPm || bestSim < 0.2) continue;
     const kalshiProb = round(km.impliedYesPct / 100, 4);
     const spreadBps = Math.round(Math.abs(kalshiProb - bestPm.yesProb) * 10000);
     if (spreadBps < minSpread) continue;
