@@ -1,0 +1,28 @@
+{
+  "name": "kalshipulse-x402",
+  "version": "1.0.0",
+  "description": "Zero-API-key US CFTC-regulated Kalshi prediction market odds, L2 orderbook VWAP slippage & cross-venue Polymarket arbitrage radar via Base USDC x402 & MCP.",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "kalshipulse-x402": "bin/cli.mjs"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/verify.mjs"
+  },
+  "keywords": [
+    "kalshi",
+    "prediction-markets",
+    "polymarket",
+    "arbitrage",
+    "orderbook",
+    "cftc",
+    "quant",
+    "ai-agent",
+    "mcp",
+    "x402",
+    "usdc"
+  ],
+  "license": "MIT"
+}

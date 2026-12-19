@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gewenbo01-debug/kalshipulse-x402",
+  "description": "Zero-key Kalshi prediction markets, L2 orderbook VWAP slippage & Polymarket arb MCP.",
+  "repository": {
+    "url": "https://github.com/gewenbo01-debug/kalshipulse-x402",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://kalshi.psyverse.fun/mcp"
+    }
+  ]
+}
