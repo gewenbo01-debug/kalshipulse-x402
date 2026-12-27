@@ -1,6 +1,8 @@
 # KalshiPulse x402 · US Prediction Markets, L2 Orderbook VWAP & Polymarket Arb
 
 [![KalshiPulse x402 MCP](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/kalshipulse-x402/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/kalshipulse-x402)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gewenbo01-debug-kalshipulse-x402-96e4ae67/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gewenbo01-debug-kalshipulse-x402-96e4ae67)
+
 
 Zero-API-key CFTC-regulated Kalshi prediction markets (`trade-api/v2`), reconstructed binary L2 YES/NO orderbook VWAP slippage ($100/$500/$1,000 clips), and cross-venue Kalshi vs Polymarket Gamma probability divergence radar via Base USDC **x402** & **MCP**.
 
